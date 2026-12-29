@@ -24,7 +24,8 @@ type Channel struct {
 }
 
 // NewChannel creates a new channel bridge.
-// The receive function is called when messages are received on discord.
+// The receive function is called for non-empty message text, then once
+// for each attachment URL, even when the message has no text.
 func NewChannel(name, webhookURL string, receive func(nick, text string)) *Channel {
 	parts := strings.Split(webhookURL, "/")
 	if len(parts) != 7 {

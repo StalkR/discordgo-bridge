@@ -39,6 +39,18 @@ signal.Notify(sc, syscall.SIGINT, syscall.SIGTERM, os.Interrupt, os.Kill)
 <-sc
 ```
 
+## Receiving attachments
+
+The bridge relays the message text, if present, followed by each attachment
+URL in a separate call to the receive function. A photo without a caption
+therefore appears on IRC as a link. The bridge does not download the files.
+
+For ordinary server messages, enable the [Message Content intent](https://docs.discord.com/developers/events/gateway#message-content-intent)
+for your bot in the Discord Developer Portal. Then set `b.MessageContent = true`
+before `b.Start()`, or pass `irc.MessageContent(true)` to `irc.New`.
+This is off by default because Discord rejects connections that request an
+unauthorized privileged intent.
+
 ## Acknowledgements
 Discord Go bindings: [bwmarrin/discordgo][5] ([doc][6]).
 
