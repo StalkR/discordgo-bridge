@@ -10,6 +10,7 @@ Setup:
  - click add bot
  - get token, required to configure the bot
  - enable server members intent, so it can find avatar and nicknames
+ - for server message text and attachments, enable the message content intent and set Bot.MessageContent before Start
  - add bot to server: https://discordapp.com/oauth2/authorize?&client_id=CLIENT_ID&scope=bot&permissions=0
  - for each channel configure a webhook, required to configure the channels (allows impersonation)
 
@@ -30,6 +31,10 @@ import (
 
 // A Bot represents a discord bridge bot.
 type Bot struct {
+	// MessageContent requests Discord's privileged Message Content intent.
+	// Enable it in the Developer Portal before setting this to true and calling Start.
+	MessageContent bool
+
 	token    string
 	channels []*Channel
 	// channel ID resolved after, maps built for quick lookups
@@ -53,11 +58,22 @@ func NewBot(token string, channels ...*Channel) *Bot {
 	}
 }
 
-// Start starts the bot, connecting it with discord.
-func (b *Bot) Start() error {
+func (b *Bot) newSession() (*discordgo.Session, error) {
 	s, err := discordgo.New("Bot " + b.token)
 	if err != nil {
-		return fmt.Errorf("error creating session: %v", err)
+		return nil, fmt.Errorf("error creating session: %v", err)
+	}
+	if b.MessageContent {
+		s.Identify.Intents |= discordgo.IntentMessageContent
+	}
+	return s, nil
+}
+
+// Start starts the bot, connecting it with discord.
+func (b *Bot) Start() error {
+	s, err := b.newSession()
+	if err != nil {
+		return err
 	}
 	b.session = s
 	if err := b.initialize(); err != nil {
@@ -167,13 +183,21 @@ func (b *Bot) handleMessage(s *discordgo.Session, m *discordgo.MessageCreate) {
 		return // not enabled for this channel
 	}
 	nick := b.resolveNickname(m.GuildID, m.Author)
-	content, err := m.ContentWithMoreMentionsReplaced(b.session)
-	if err != nil {
-		log.Printf("ContentWithMoreMentionsReplaced error: %v", err)
-		return
-	}
-	if strings.TrimSpace(nick) == "" || strings.TrimSpace(content) == "" {
+	if strings.TrimSpace(nick) == "" {
 		return // safety
 	}
-	c.receive(nick, content)
+	if m.Content != "" {
+		content, err := m.ContentWithMoreMentionsReplaced(b.session)
+		if err != nil {
+			log.Printf("ContentWithMoreMentionsReplaced error: %v", err)
+		} else if strings.TrimSpace(content) != "" {
+			c.receive(nick, content)
+		}
+	}
+	// Keep URLs separate so they don't become arguments to an IRC command.
+	for _, a := range m.Attachments {
+		if a != nil && strings.TrimSpace(a.URL) != "" {
+			c.receive(nick, a.URL)
+		}
+	}
 }

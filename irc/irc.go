@@ -21,8 +21,9 @@ type Bot struct {
 	conn         *client.Conn
 	disconnected chan struct{}
 
-	token   string // discord API token
-	discord *bridge.Bot
+	token          string // discord API token
+	messageContent bool
+	discord        *bridge.Bot
 
 	discord2irc     map[string][]*ChannelIRC
 	irc2discord     map[string][]*ChannelDiscord
@@ -117,6 +118,7 @@ func New(options ...Option) (*Bot, error) {
 		list = append(list, channel)
 	}
 	b.discord = bridge.NewBot(b.token, list...)
+	b.discord.MessageContent = b.messageContent
 	if err := b.discord.Start(); err != nil {
 		return nil, err
 	}
@@ -220,6 +222,15 @@ func TLS(v bool) Option {
 func Token(v string) Option {
 	return func(b *Bot) error {
 		b.token = v
+		return nil
+	}
+}
+
+// MessageContent requests Discord's privileged Message Content intent for
+// receiving text and attachments. Enable it in the Developer Portal first.
+func MessageContent(v bool) Option {
+	return func(b *Bot) error {
+		b.messageContent = v
 		return nil
 	}
 }
