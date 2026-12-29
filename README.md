@@ -39,17 +39,17 @@ signal.Notify(sc, syscall.SIGINT, syscall.SIGTERM, os.Interrupt, os.Kill)
 <-sc
 ```
 
-## Receiving attachments
+## Receiving messages and attachments
 
-The bridge relays the message text, if present, followed by each attachment
-URL in a separate call to the receive function. A photo without a caption
-therefore appears on IRC as a link. The bridge does not download the files.
+The bridge relays message text, if present, followed by each attachment URL in
+a separate call to the receive function. A photo without a caption therefore
+appears on IRC as a link. The bridge does not download the files.
 
-For ordinary server messages, enable the [Message Content intent](https://docs.discord.com/developers/events/gateway#message-content-intent)
-for your bot in the Discord Developer Portal. Then set `b.MessageContent = true`
-before `b.Start()`, or pass `irc.MessageContent(true)` to `irc.New`.
-This is off by default because Discord rejects connections that request an
-unauthorized privileged intent.
+Enable the [Message Content intent][8] for your bot in the Discord Developer
+Portal. The bridge requests this privileged intent by default, and Discord
+rejects connections if it is not enabled. Because it grants access to message
+text and attachments in every channel the bot can view, restrict the bot's
+Discord channel permissions to only the bridged channels.
 
 ## Acknowledgements
 Discord Go bindings: [bwmarrin/discordgo][5] ([doc][6]).
@@ -64,3 +64,4 @@ Create a [new issue][7].
 [5]: https://github.com/bwmarrin/discordgo
 [6]: https://godoc.org/github.com/bwmarrin/discordgo
 [7]: https://github.com/StalkR/discordgo-bridge/issues/new
+[8]: https://docs.discord.com/developers/events/gateway#message-content-intent
